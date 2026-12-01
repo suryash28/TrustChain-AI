@@ -1,0 +1,31 @@
+﻿# E-commerce Refund Policy
+
+## General Refund Eligibility
+Customers may request a refund within 7 calendar days of product delivery.
+
+## Damaged Products
+Customers receiving damaged products may request a refund by providing clear photographs of the damaged product and its packaging.
+
+## Wrong Product Delivered
+If a customer receives an incorrect product, they may request a refund or replacement. Order details and product photographs may be required.
+
+## Non-Delivery
+If an order is marked as delivered but the customer claims it was not received, the case must be investigated. Delivery confirmation alone does not prove that the customer received the product.
+
+## Missing Evidence
+If required evidence is unavailable, the request must be marked for manual review or additional information.
+
+## Refund Approval
+A refund may be approved when the request satisfies applicable policy requirements and sufficient reliable evidence is available.
+
+## Refund Rejection
+A refund may be rejected when reliable evidence establishes that the request does not meet applicable policy conditions.
+
+## Conflicting Evidence
+When customer claims, delivery records, timestamps, or other evidence materially contradict each other, the request must be escalated for manual review.
+
+## Manual Review
+Cases involving conflicting evidence, incomplete records, or uncertain policy applicability must be sent for human review.
+
+## Audit Requirements
+Every refund decision must record policy references, supporting evidence, detected conflicts, confidence score, and decision explanation.

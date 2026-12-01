@@ -40,3 +40,7 @@ models/
 # OS
 .DS_Store
 Thumbs.db
+
+# Generated RAG artifacts
+backend/app/ai/rag/*.faiss
+backend/app/ai/rag/product_metadata.json
