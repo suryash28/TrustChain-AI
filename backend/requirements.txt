@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic
+pydantic-settings
+python-dotenv
+python-multipart
+groq
+langgraph
+langchain-core
+langchain-text-splitters
+sentence-transformers
+faiss-cpu
+numpy
+pypdf
+Pillow
+httpx
