@@ -1,4 +1,12 @@
-from pydantic import BaseModel, Field, ConfigDict
+
+from datetime import datetime
+
+from pydantic import (
+    BaseModel,
+    Field,
+    ConfigDict,
+    computed_field
+)
 
 
 class DecisionCreate(BaseModel):
@@ -15,9 +23,24 @@ class DecisionResponse(BaseModel):
     order_id: str
     amount: float
     reason: str
+
     status: str
     confidence: float
     explanation: str | None
     requires_human_review: bool
+
+    conflicts: list = Field(default_factory=list)
+    missing_information: list = Field(default_factory=list)
+
+    created_at: datetime
+
+    @computed_field
+    @property
+    def confidence_level(self) -> str:
+        if self.confidence >= 80:
+            return "HIGH"
+        elif self.confidence >= 60:
+            return "MEDIUM"
+        return "LOW"
 
     model_config = ConfigDict(from_attributes=True)

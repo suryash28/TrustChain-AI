@@ -44,3 +44,6 @@ Thumbs.db
 # Generated RAG artifacts
 backend/app/ai/rag/*.faiss
 backend/app/ai/rag/product_metadata.json
+
+# Generated audit traces
+data/audit/*.json
