@@ -28,7 +28,7 @@ uploads/*
 *.faiss
 *.bin
 *.safetensors
-models/
+/models/
 
 # Logs
 *.log
