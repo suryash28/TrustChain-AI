@@ -1,9 +1,7 @@
-import json
-from pathlib import Path
 
-import faiss
-import numpy as np
-from sentence_transformers import SentenceTransformer
+import json
+from functools import lru_cache
+from pathlib import Path
 
 
 RAG_DIR = Path(__file__).resolve().parent
@@ -14,25 +12,49 @@ METADATA_PATH = RAG_DIR / "product_metadata.json"
 MODEL_NAME = "all-MiniLM-L6-v2"
 
 
+@lru_cache(maxsize=1)
+def load_rag_resources():
+    """
+    Load the embedding model, FAISS index and metadata once.
+    Heavy ML dependencies are imported only when RAG is first used.
+    """
+
+    if not INDEX_PATH.exists():
+        raise FileNotFoundError(
+            f"FAISS index not found: {INDEX_PATH}"
+        )
+
+    if not METADATA_PATH.exists():
+        raise FileNotFoundError(
+            f"Metadata file not found: {METADATA_PATH}"
+        )
+
+    # Lazy imports: avoid loading heavy ML libraries at API startup.
+    import faiss
+    import numpy as np
+    from sentence_transformers import SentenceTransformer
+
+    model = SentenceTransformer(MODEL_NAME)
+
+    index = faiss.read_index(str(INDEX_PATH))
+
+    with open(METADATA_PATH, "r", encoding="utf-8") as file:
+        metadata = json.load(file)
+
+    return model, index, metadata, faiss, np
+
+
 class RAGRetriever:
 
     def __init__(self):
-        if not INDEX_PATH.exists():
-            raise FileNotFoundError(
-                f"FAISS index not found: {INDEX_PATH}"
-            )
 
-        if not METADATA_PATH.exists():
-            raise FileNotFoundError(
-                f"Metadata file not found: {METADATA_PATH}"
-            )
-
-        self.model = SentenceTransformer(MODEL_NAME)
-
-        self.index = faiss.read_index(str(INDEX_PATH))
-
-        with open(METADATA_PATH, "r", encoding="utf-8") as file:
-            self.metadata = json.load(file)
+        (
+            self.model,
+            self.index,
+            self.metadata,
+            self.faiss,
+            self.np,
+        ) = load_rag_resources()
 
     def search(self, query: str, top_k: int = 3):
 
@@ -47,12 +69,12 @@ class RAGRetriever:
             convert_to_numpy=True
         )
 
-        query_embedding = np.asarray(
+        query_embedding = self.np.asarray(
             query_embedding,
-            dtype=np.float32
+            dtype=self.np.float32
         )
 
-        faiss.normalize_L2(query_embedding)
+        self.faiss.normalize_L2(query_embedding)
 
         scores, indices = self.index.search(
             query_embedding,
