@@ -1,3 +1,4 @@
+
 # Python
 __pycache__/
 *.py[cod]
@@ -30,6 +31,14 @@ uploads/*
 *.safetensors
 /models/
 
+# Include required TrustChain RAG files
+!backend/
+!backend/app/
+!backend/app/ai/
+!backend/app/ai/rag/
+!backend/app/ai/rag/product_index.faiss
+!backend/app/ai/rag/product_metadata.json
+
 # Logs
 *.log
 
@@ -40,10 +49,6 @@ uploads/*
 # OS
 .DS_Store
 Thumbs.db
-
-# Generated RAG artifacts
-backend/app/ai/rag/*.faiss
-backend/app/ai/rag/product_metadata.json
 
 # Generated audit traces
 data/audit/*.json

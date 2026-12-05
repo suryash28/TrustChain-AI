@@ -1,0 +1,34 @@
+[
+    {
+        "chunk_id": "refund_policy.txt_0",
+        "source": "refund_policy.txt",
+        "source_type": "text",
+        "page": null,
+        "chunk_number": 0,
+        "text": "﻿# E-commerce Refund Policy\n\n## General Refund Eligibility\nCustomers may request a refund within 7 calendar days of product delivery.\n\n## Damaged Products\nCustomers receiving damaged products may request a refund by providing clear photographs of the damaged product and its packaging.\n\n## Wrong Product Delivered\nIf a customer receives an incorrect product, they may request a refund or replacement. Order details and product photographs may be required."
+    },
+    {
+        "chunk_id": "refund_policy.txt_1",
+        "source": "refund_policy.txt",
+        "source_type": "text",
+        "page": null,
+        "chunk_number": 1,
+        "text": "## Non-Delivery\nIf an order is marked as delivered but the customer claims it was not received, the case must be investigated. Delivery confirmation alone does not prove that the customer received the product.\n\n## Missing Evidence\nIf required evidence is unavailable, the request must be marked for manual review or additional information.\n\n## Refund Approval\nA refund may be approved when the request satisfies applicable policy requirements and sufficient reliable evidence is available."
+    },
+    {
+        "chunk_id": "refund_policy.txt_2",
+        "source": "refund_policy.txt",
+        "source_type": "text",
+        "page": null,
+        "chunk_number": 2,
+        "text": "## Refund Rejection\nA refund may be rejected when reliable evidence establishes that the request does not meet applicable policy conditions.\n\n## Conflicting Evidence\nWhen customer claims, delivery records, timestamps, or other evidence materially contradict each other, the request must be escalated for manual review.\n\n## Manual Review\nCases involving conflicting evidence, incomplete records, or uncertain policy applicability must be sent for human review."
+    },
+    {
+        "chunk_id": "refund_policy.txt_3",
+        "source": "refund_policy.txt",
+        "source_type": "text",
+        "page": null,
+        "chunk_number": 3,
+        "text": "## Audit Requirements\nEvery refund decision must record policy references, supporting evidence, detected conflicts, confidence score, and decision explanation."
+    }
+]
