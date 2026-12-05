@@ -72,7 +72,17 @@ Security rules:
   REQUEST_MORE_INFORMATION.
 - APPROVE or REJECT only when the provided information clearly
   supports the recommendation under the supplied policy.
-
+- Every specific information gap mentioned in reasoning MUST also
+  appear in the missing_information array.
+- Do not recommend REQUEST_MORE_INFORMATION without identifying
+  the exact information needed.
+- If the delivery date or refund request date is unavailable and
+  the policy requires a 7-day filing window, explicitly list both
+  dates as missing.
+- Uploaded image files must not be treated as visually verified
+  unless their contents have actually been analyzed.
+- If image damage cannot be verified, explicitly state that
+  image verification is pending.
 Return valid JSON only, using this exact structure:
 
 {

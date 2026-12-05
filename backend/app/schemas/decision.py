@@ -1,5 +1,5 @@
 
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import (
     BaseModel,
@@ -15,6 +15,9 @@ class DecisionCreate(BaseModel):
     amount: float = Field(gt=0)
     reason: str = Field(min_length=5)
 
+    delivery_date: date | None = None
+    refund_request_date: date | None = None
+
 
 class DecisionResponse(BaseModel):
     id: int
@@ -23,6 +26,11 @@ class DecisionResponse(BaseModel):
     order_id: str
     amount: float
     reason: str
+
+    # Refund eligibility dates
+    delivery_date: date | None = None
+    refund_request_date: date | None = None
+    eligibility_check: dict | None = None
 
     status: str
     confidence: float

@@ -1,5 +1,3 @@
-import json
-import uuid
 
 import json
 import uuid
@@ -16,6 +14,11 @@ from app.ai.decision.policy_evaluator import PolicyEvaluator
 from app.ai.decision.confidence import ConfidenceScorer
 from app.ai.decision.audit_logger import AuditLogger
 
+
+# ============================================================
+# WORKFLOW STATE
+# ============================================================
+
 class RefundState(TypedDict, total=False):
     request: dict[str, Any]
     evidence: list[dict[str, Any]]
@@ -28,9 +31,16 @@ class RefundState(TypedDict, total=False):
     decision: dict[str, Any]
     audit_trace: list[dict[str, Any]]
     audit_path: str
+    existing_decision_id: str
+    audit_file_id: str
 
+
+# ============================================================
+# AUDIT EVENT HELPER
+# ============================================================
 
 def add_event(state, step, details=None):
+
     events = list(state.get("audit_trace", []))
 
     events.append({
@@ -43,30 +53,76 @@ def add_event(state, step, details=None):
     return events
 
 
-# 1. Retrieve policy
+# ============================================================
+# 1. RETRIEVE POLICY USING MULTIPLE QUERIES
+# ============================================================
+
 def retrieve_policy(state: RefundState):
 
     request = state["request"]
+    reason = request.get("reason", "")
 
-    query = (
-        f"Refund policy for customer request: "
-        f"{request.get('reason', '')}"
-    )
+    queries = [
+        "General refund eligibility and 7 calendar days "
+        "from product delivery",
+
+        f"Refund policy requirements for this claim: {reason}",
+
+        "Refund approval and rejection conditions "
+        "based on sufficient reliable evidence",
+
+        "Conflicting evidence, incomplete records "
+        "and mandatory manual review conditions",
+    ]
 
     retriever = RAGRetriever()
-    results = retriever.search(query, top_k=3)
+
+    retrieved_chunks = {}
+
+    for query in queries:
+
+        results = retriever.search(query, top_k=3)
+
+        for item in results:
+
+            chunk_id = item["chunk_id"]
+
+            if chunk_id not in retrieved_chunks:
+                retrieved_chunks[chunk_id] = item
+
+            else:
+                if (
+                    item["similarity_score"]
+                    > retrieved_chunks[chunk_id]["similarity_score"]
+                ):
+                    retrieved_chunks[chunk_id] = item
+
+    results = sorted(
+        retrieved_chunks.values(),
+        key=lambda item: item["similarity_score"],
+        reverse=True,
+    )
 
     return {
         "retrieved_policy": results,
         "audit_trace": add_event(
             state,
             "policy_retrieval",
-            {"retrieved_chunks": len(results)}
+            {
+                "queries_executed": len(queries),
+                "retrieved_chunks": len(results),
+                "chunk_ids": [
+                    item["chunk_id"] for item in results
+                ],
+            }
         )
     }
 
 
-# 2. Create policy provenance records
+# ============================================================
+# 2. CREATE POLICY PROVENANCE RECORDS
+# ============================================================
+
 def record_provenance(state: RefundState):
 
     records = []
@@ -95,7 +151,10 @@ def record_provenance(state: RefundState):
     }
 
 
-# 3. Check missing information
+# ============================================================
+# 3. CHECK MISSING INFORMATION AND REFUND ELIGIBILITY
+# ============================================================
+
 def check_missing(state: RefundState):
 
     detector = MissingInformationDetector()
@@ -105,17 +164,29 @@ def check_missing(state: RefundState):
         evidence=state.get("evidence", []),
     )
 
+    eligibility = result.get("eligibility_check", {})
+
     return {
         "missing_result": result,
         "audit_trace": add_event(
             state,
             "missing_information_check",
-            {"missing_count": result["missing_count"]}
+            {
+                "missing_count": result.get("missing_count", 0),
+                "eligibility_status": eligibility.get(
+                    "status", "NOT_CHECKED"
+                ),
+                "days_elapsed": eligibility.get("days_elapsed"),
+                "allowed_days": eligibility.get("allowed_days", 7),
+            }
         )
     }
 
 
-# 4. Detect conflicts
+# ============================================================
+# 4. DETECT EVIDENCE CONFLICTS
+# ============================================================
+
 def detect_conflicts(state: RefundState):
 
     detector = ConflictDetector()
@@ -129,12 +200,18 @@ def detect_conflicts(state: RefundState):
         "audit_trace": add_event(
             state,
             "conflict_detection",
-            {"conflict_count": result["conflict_count"]}
+            {
+                "conflict_count": result["conflict_count"],
+                "has_conflicts": result["has_conflicts"],
+            }
         )
     }
 
 
-# 5. Evaluate policy using Groq
+# ============================================================
+# 5. EVALUATE POLICY USING GROQ
+# ============================================================
+
 def evaluate_policy(state: RefundState):
 
     evaluator = PolicyEvaluator()
@@ -158,7 +235,10 @@ def evaluate_policy(state: RefundState):
     }
 
 
-# 6. Calculate confidence
+# ============================================================
+# 6. CALCULATE EVIDENCE-BASED CONFIDENCE
+# ============================================================
+
 def calculate_confidence(state: RefundState):
 
     scorer = ConfidenceScorer()
@@ -178,12 +258,16 @@ def calculate_confidence(state: RefundState):
             {
                 "score": result["confidence_score"],
                 "level": result["confidence_level"],
+                "factors": result.get("factors", {}),
             }
         )
     }
 
 
-# 7. Apply deterministic decision rules
+# ============================================================
+# 7. FINALIZE DECISION WITH DETERMINISTIC RULES
+# ============================================================
+
 def finalize_decision(state: RefundState):
 
     conflict = state["conflict_result"]
@@ -193,54 +277,187 @@ def finalize_decision(state: RefundState):
 
     recommendation = evaluation["recommendation"]
 
+    eligibility_check = missing.get(
+        "eligibility_check",
+        {
+            "status": "NOT_CHECKED",
+            "days_elapsed": None,
+            "allowed_days": 7,
+            "message": "Refund eligibility could not be checked.",
+        }
+    )
+
+    eligibility_status = eligibility_check.get(
+        "status", "NOT_CHECKED"
+    )
+
+    # --------------------------------------------------------
+    # Combine missing information from both detectors
+    # --------------------------------------------------------
+
+    combined_missing = list(
+        missing.get("missing_information", [])
+    )
+
+    policy_missing = evaluation.get(
+        "missing_information", []
+    )
+
+    if isinstance(policy_missing, list):
+
+        for item in policy_missing:
+
+            if isinstance(item, dict):
+                combined_missing.append(item)
+
+            elif isinstance(item, str) and item.strip():
+
+                combined_missing.append({
+                    "field": "policy_requirement",
+                    "description": item.strip(),
+                    "category": "policy_information",
+                })
+
+    # Remove duplicate entries
+    unique_missing = []
+    seen_missing = set()
+
+    for item in combined_missing:
+
+        key = json.dumps(
+            item,
+            sort_keys=True,
+            ensure_ascii=False,
+            default=str,
+        )
+
+        if key not in seen_missing:
+            seen_missing.add(key)
+            unique_missing.append(item)
+
+    # --------------------------------------------------------
+    # Apply decision priority
+    # --------------------------------------------------------
+
+    # Priority 1: Evidence conflicts
     if conflict.get("has_conflicts"):
+
         status = "MANUAL_REVIEW"
+
         explanation = (
             "Conflicting evidence was detected. "
-            "Human investigation is required."
+            "Human investigation is required before "
+            "a refund decision can be finalized."
         )
 
-    elif missing.get("has_missing_information"):
-        status = "REQUEST_MORE_INFORMATION"
+    # Priority 2: Outside 7-day window
+    # Dates supplied by a customer are not independently verified.
+    elif eligibility_status == "OUTSIDE_REFUND_WINDOW":
+
+        status = "MANUAL_REVIEW"
+
+        days_elapsed = eligibility_check.get("days_elapsed")
+        allowed_days = eligibility_check.get("allowed_days", 7)
+
         explanation = (
-            "Required information or supporting evidence is missing."
+            f"The supplied dates indicate that the refund request "
+            f"was made {days_elapsed} calendar days after delivery, "
+            f"outside the {allowed_days}-day refund window. "
+            "The dates must be verified against reliable order "
+            "and delivery records before a final rejection."
         )
 
+    # Priority 3: Invalid or inconsistent dates
+    elif eligibility_status == "INVALID_DATES":
+
+        status = "REQUEST_MORE_INFORMATION"
+
+        explanation = (
+            "The supplied delivery and refund request dates are "
+            "invalid or inconsistent. Correct date information "
+            "is required before eligibility can be evaluated."
+        )
+
+    # Priority 4: Dates unavailable
+    elif eligibility_status == "NOT_CHECKED":
+
+        status = "REQUEST_MORE_INFORMATION"
+
+        explanation = (
+            "Refund eligibility could not be verified because "
+            "delivery date or refund request date is missing."
+        )
+
+    # Priority 5: Other missing information
+    elif unique_missing:
+
+        status = "REQUEST_MORE_INFORMATION"
+
+        explanation = evaluation.get("reasoning") or (
+            "Additional information is required to complete "
+            "the refund policy evaluation."
+        )
+
+    # Priority 6: Policy recommendation and confidence
     elif recommendation in {"APPROVE", "REJECT"}:
 
         if confidence["confidence_score"] < 60:
+
             status = "MANUAL_REVIEW"
+
             explanation = (
                 "The evidence confidence score is below the "
                 "minimum threshold for an automatic decision."
             )
+
         else:
+
             status = recommendation
             explanation = evaluation["reasoning"]
 
     elif recommendation == "REQUEST_MORE_INFORMATION":
+
         status = "REQUEST_MORE_INFORMATION"
         explanation = evaluation["reasoning"]
 
     else:
+
         status = "MANUAL_REVIEW"
-        explanation = evaluation["reasoning"]
+
+        explanation = evaluation.get("reasoning") or (
+            "The refund case requires human investigation."
+        )
+
+    # --------------------------------------------------------
+    # Build final decision
+    # --------------------------------------------------------
 
     decision = {
-        "decision_id": str(uuid.uuid4()),
+        "decision_id": (
+            state.get("existing_decision_id")
+            or str(uuid.uuid4())
+        ),
+
         "customer_id": state["request"].get("customer_id"),
         "order_id": state["request"].get("order_id"),
         "amount": state["request"].get("amount"),
+
         "status": status,
         "confidence": confidence["confidence_score"],
         "confidence_level": confidence["confidence_level"],
+
         "explanation": explanation,
         "requires_human_review": status == "MANUAL_REVIEW",
+
         "policy_match": evaluation["policy_match"],
         "supporting_references": evaluation["supporting_references"],
-        "missing_information": missing["missing_information"],
+
+        "missing_information": unique_missing,
         "conflicts": conflict["conflicts"],
         "confidence_factors": confidence["factors"],
+
+        # Complete eligibility information
+        "eligibility_check": eligibility_check,
     }
 
     return {
@@ -252,18 +469,27 @@ def finalize_decision(state: RefundState):
                 "decision_id": decision["decision_id"],
                 "status": status,
                 "confidence": decision["confidence"],
+                "missing_count": len(unique_missing),
+                "eligibility_status": eligibility_status,
+                "days_elapsed": eligibility_check.get("days_elapsed"),
             }
         )
     }
 
 
-# 8. Save audit JSON
+# ============================================================
+# 8. SAVE AUDIT JSON
+# ============================================================
+
 def save_audit(state: RefundState):
 
     logger = AuditLogger()
 
     path = logger.save_trace(
-        decision_id=state["decision"]["decision_id"],
+        decision_id=(
+            state.get("audit_file_id")
+            or state["decision"]["decision_id"]
+        ),
         events=state.get("audit_trace", []),
         final_decision=state["decision"],
     )
@@ -278,7 +504,10 @@ def save_audit(state: RefundState):
     }
 
 
-# Build graph
+# ============================================================
+# BUILD LANGGRAPH WORKFLOW
+# ============================================================
+
 def build_refund_workflow():
 
     workflow = StateGraph(RefundState)
@@ -306,6 +535,10 @@ def build_refund_workflow():
     return workflow.compile()
 
 
+# ============================================================
+# LOCAL WORKFLOW TEST
+# ============================================================
+
 if __name__ == "__main__":
 
     sample_request = {
@@ -313,6 +546,11 @@ if __name__ == "__main__":
         "order_id": "ORD-501",
         "amount": 10000,
         "reason": "Product received in damaged condition",
+
+        # Add dates to test eligibility.
+        # Remove either date to test NOT_CHECKED.
+        "delivery_date": "2026-11-25",
+        "refund_request_date": "2026-11-29",
     }
 
     sample_evidence = []

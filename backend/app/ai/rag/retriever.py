@@ -85,20 +85,25 @@ if __name__ == "__main__":
 
     retriever = RAGRetriever()
 
-    test_query = (
-        "Customer received a damaged product "
-        "and wants a refund. What evidence is required?"
-    )
+    test_queries = [
+        "Refund eligibility within 7 calendar days of product delivery",
+        "Damaged product refund clear photographs of product and packaging",
+        "Refund approval sufficient reliable evidence and policy requirements",
+    ]
 
-    results = retriever.search(test_query, top_k=3)
+    for query in test_queries:
 
-    print("\n========== RETRIEVAL RESULTS ==========\n")
+        print("\n" + "=" * 80)
+        print(f"QUERY: {query}")
+        print("=" * 80)
 
-    for number, result in enumerate(results, start=1):
+        results = retriever.search(query, top_k=6)
 
-        print(f"Result {number}")
-        print(f"Source: {result['source']}")
-        print(f"Chunk: {result['chunk_id']}")
-        print(f"Similarity: {result['similarity_score']}")
-        print(f"Content: {result['text']}")
-        print("-" * 60)
+        for number, result in enumerate(results, start=1):
+
+            print(f"\nResult {number}")
+            print(f"Source: {result['source']}")
+            print(f"Chunk ID: {result['chunk_id']}")
+            print(f"Similarity: {result['similarity_score']}")
+            print(f"Content: {result['text']}")
+            print("-" * 60)
