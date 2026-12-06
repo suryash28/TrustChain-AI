@@ -18,7 +18,7 @@
 | Project ID     | **SNH-AI-05**                                          |
 | Developer      | **Suryash Nigam**                                      |
 | Institution    | **National Institute of Technology Patna (NIT Patna)** |
-| Domain         | Artificial Intelligence\ Generative AI                 |
+| Domain         | Artificial Intelligence\Generative AI                 |
 | Frontend       | React + Vite                                           |
 | Backend        | Python + FastAPI                                       |
 | Database       | SQLite                                                 |
