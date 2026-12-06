@@ -581,7 +581,7 @@ The project also demonstrates practical implementation experience in:
 - Full-Stack Web Development
 - Artificial Intelligence
 - Generative AI Integration
-- AI Workflow Orchestration
+- AI Workflow Orchestrations
 - Semantic Search and Vector Retrieval
 - Database Design and Management
 - REST API Development
