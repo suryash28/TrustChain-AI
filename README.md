@@ -231,7 +231,7 @@ SQLite stores application records, including decisions, evidence, audit logs, an
 
 ---
 
-# 🔄 7. How TrustChain AI Works
+# 🔄 7. How TrustChain AI Work
 
 The application is organized around a structured decision lifecycle.
 
